@@ -896,16 +896,7 @@ section.block { margin-bottom: 40px; }
 .method { background: var(--surface); border-top: 1px solid var(--line); margin-top: 20px; }
 .method .wrap { padding-block: 30px 36px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
 
-/* Trip purpose */
-.purpose-desc { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
-.picks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.pick { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
-.pick .top { display: flex; gap: 10px; align-items: baseline; }
-.pick .rank { font-size: 18px; }
-.pick h3 { font: 600 17px/1.25 var(--f-body); min-width: 0; }
-.pick .meta { font-size: 13px; }
-.pick .summary { margin: 0; font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.pick .linkbtn { font-size: 13px; margin-top: 2px; }
+
 .method h3 { font-size: 19px; margin-bottom: 6px; }
 .method p { margin: 0; font-size: 14px; color: var(--muted); }
 .method code { font-family: var(--f-mono); font-size: 12.5px; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; color: var(--ink); }
@@ -927,18 +918,15 @@ section.block { margin-bottom: 40px; }
   .map-card { position: static; }
   #map { height: 360px; }
   .method .wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 620px) {
   .journey { position: static; }
   .lay-list { grid-template-columns: minmax(0, 1fr); }
   .method .wrap { grid-template-columns: minmax(0, 1fr); }
-  .picks { grid-template-columns: minmax(0, 1fr); }
   .days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .fc-item b { font-size: 24px; }
   .board { padding: 16px; }
   .stat .v { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
-.chip:disabled { opacity: .4; cursor: default; }
 .fc-class .cls > span { white-space: nowrap; }

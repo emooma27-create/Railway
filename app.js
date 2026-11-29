@@ -24,12 +24,10 @@
   const BUFFER = 15;
 
   const state = { from: "London Kings Cross", to: "York", group: "All", maxDist: 99, sort: "score", shown: PAGE, view: "station",
-    arriveTouched: false, flexible: false, purpose: "any", picksShown: 6, layShown: 8 };
-  const PURPOSES = DATA.meta.purposes;
+    arriveTouched: false, flexible: false, layShown: 8 };
   try {
     const saved = JSON.parse(localStorage.getItem("rc-journey") || "null");
     if (saved && stationsByName[saved.from] && stationsByName[saved.to] && saved.from !== saved.to) Object.assign(state, { from: saved.from, to: saved.to });
-    if (saved && PURPOSES.some((p) => p.id === saved.purpose)) state.purpose = saved.purpose;
     if (saved && saved.flexible) state.flexible = true;
   } catch (e) { /* storage unavailable */ }
 
@@ -53,7 +51,7 @@
           <span>tickets by class</span></div>
       </div>`;
   }
-  const save = () => { try { localStorage.setItem("rc-journey", JSON.stringify({ from: state.from, to: state.to, purpose: state.purpose, flexible: state.flexible })); } catch (e) { /* ignore */ } };
+  const save = () => { try { localStorage.setItem("rc-journey", JSON.stringify({ from: state.from, to: state.to, flexible: state.flexible })); } catch (e) { /* ignore */ } };
   $("tripCount").textContent = fmtNum(DATA.meta.trips);
   $("period").textContent = DATA.meta.period;
 
@@ -294,7 +292,7 @@
           ${p.summary ? `<p class="summary">${esc(p.summary)}</p>` : ""}
         </div>
         <div class="place-foot">
-          <span class="match" title="Recommendation score">Match <span class="track"><i style="width:${Math.round(p.score * 100)}%"></i></span><span class="num">${Math.round(p.score * 100)}</span></span>
+          <span class="match" title="Compared with the best place near this station (= 100)">Match <span class="track"><i style="width:${p.match}%"></i></span><span class="num">${p.match}</span></span>
           ${p.similar.length ? `<button type="button" class="linkbtn" data-similar="${p.idx}">Similar places elsewhere</button>` : ""}
           <a class="linkbtn" href="${esc(p.directions_url)}" target="_blank" rel="noopener">Directions from station ↗</a>
         </div>
@@ -306,49 +304,7 @@
     drawPlaceMarkers(shown);
   }
 
-  /* ---------- Trip purpose (arrival station only) ---------- */
-  const currentPurpose = () => PURPOSES.find((p) => p.id === state.purpose) || null;
-  function purposePlaces() {
-    const pur = currentPurpose();
-    const list = destPlaces();
-    if (!pur) return list;
-    return list.filter((p) => pur.groups.includes(p.group) && (pur.max_km == null || p.distance_km <= pur.max_km));
-  }
-  function renderPurpose() {
-    const st = stationsByName[state.to];
-    $("purposeTitle").textContent = `What brings you to ${state.to}?`;
-    const counts = Object.fromEntries(PURPOSES.map((pu) => [pu.id,
-      destPlaces().filter((p) => pu.groups.includes(p.group) && (pu.max_km == null || p.distance_km <= pu.max_km)).length]));
-    $("purposeChips").innerHTML = [`<button type="button" class="chip" data-purpose="any" aria-pressed="${state.purpose === "any"}">Just exploring<span class="c">${destPlaces().length}</span></button>`,
-      ...PURPOSES.map((pu) => `<button type="button" class="chip" data-purpose="${pu.id}" aria-pressed="${state.purpose === pu.id}" ${counts[pu.id] ? "" : "disabled"}>${esc(pu.label)}<span class="c">${counts[pu.id]}</span></button>`)].join("");
-    const pur = currentPurpose();
-    $("purposeDesc").textContent = pur ? `${pur.description}. Only places near ${st.name}.` : `The best-rated places near ${st.name}, any type. Pick a purpose to narrow it down.`;
-    const list = purposePlaces().sort((a, b) => b.score - a.score);
-    $("picks").innerHTML = list.length ? list.slice(0, state.picksShown).map((p, i) => `
-      <li class="pick">
-        <div class="top"><span class="rank">${i + 1}</span><h3>${esc(p.place_name)}</h3></div>
-        <div class="meta"><span class="pill">${esc(p.group)}</span><span class="star">★ ${p.rating.toFixed(1)}</span>
-          <span class="num">${Math.round(p.walk_min)} min walk</span><span>${hoursText(p)}</span></div>
-        ${p.summary ? `<p class="summary">${esc(p.summary)}</p>` : ""}
-        <a class="linkbtn" href="${esc(p.directions_url)}" target="_blank" rel="noopener">Directions from station ↗</a>
-      </li>`).join("")
-      : `<li class="empty" style="grid-column:1/-1">No ${pur ? esc(pur.label.toLowerCase()) + " " : ""}places listed near ${esc(st.name)}. Try another purpose.</li>`;
-    const left = list.length - state.picksShown;
-    $("picksMore").hidden = left <= 0;
-    $("picksMore").textContent = `Show ${Math.min(6, left)} more of ${left}`;
-  }
-  $("purposeChips").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-purpose]");
-    if (!b || b.disabled) return;
-    state.purpose = b.dataset.purpose; state.picksShown = 6; state.layShown = 8; save();
-    renderPurpose(); renderLayover();
-  });
-  $("picksMore").addEventListener("click", () => { state.picksShown += 6; renderPurpose(); });
   $("layMore").addEventListener("click", () => { state.layShown += 8; renderLayover(); });
-  $("laySummary").addEventListener("click", (e) => {
-    if (e.target.id !== "layAny") return;
-    state.purpose = "any"; state.layShown = 8; save(); renderPurpose(); renderLayover();
-  });
 
   /* ---------- Layover planner ---------- */
   function planVisit(p, arriveH, spare) {
@@ -375,11 +331,10 @@
     const spare = +$("spare").value;
     const [hh, mm] = ($("arrive").value || "10:00").split(":").map(Number);
     const arriveH = hh + mm / 60;
-    const pur = currentPurpose();
-    const all = purposePlaces().map((p) => planVisit(p, arriveH, spare));
+    const all = destPlaces().map((p) => planVisit(p, arriveH, spare));
     const fit = all.filter((v) => v.ok).sort((a, b) => b.p.score - a.p.score);
     $("laySub").textContent = `Arriving at ${state.to} around ${fmtHour(arriveH)} with ${fmtDur(spare)} before your next train.`;
-    $("laySummary").innerHTML = `<b class="num">${fit.length} of ${all.length}</b><span>${pur ? `${esc(pur.label.toLowerCase())} places` : "places"} fit in your time, best matches first${pur ? ` · <button type="button" class="linkbtn" id="layAny">show every type</button>` : ""}</span>`;
+    $("laySummary").innerHTML = `<b class="num">${fit.length} of ${all.length}</b><span>places fit in your time, best matches first</span>`;
     const left = fit.length - state.layShown;
     $("layMore").hidden = left <= 0;
     $("layMore").textContent = `Show ${Math.min(8, left)} more of ${left}`;
@@ -532,10 +487,9 @@
     const route = direct || reverse || estimateRoute(stationsByName[state.from], stationsByName[state.to]);
     currentRoute = route; currentMode = mode;
     save();
-    state.shown = PAGE; state.picksShown = 6; state.layShown = 8;
+    state.shown = PAGE; state.layShown = 8;
     suggestArrival(route);
     renderAdvice(route, mode);
-    renderPurpose();
     renderGroups();
     drawJourney();
     renderPlaces();
